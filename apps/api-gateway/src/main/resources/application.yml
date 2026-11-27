@@ -40,6 +40,14 @@ spring:
             uri: ${CATALOG_SERVICE_URL:http://localhost:3002}
             predicates:
               - Path=/api/v1/delivery-zones/**
+          - id: order-carts
+            uri: ${ORDER_SERVICE_URL:http://localhost:3003}
+            predicates:
+              - Path=/api/v1/carts/**
+          - id: order-orders
+            uri: ${ORDER_SERVICE_URL:http://localhost:3003}
+            predicates:
+              - Path=/api/v1/orders/**
   data:
     redis:
       host: ${REDIS_HOST:localhost}
