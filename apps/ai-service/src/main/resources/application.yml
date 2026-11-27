@@ -1,0 +1,49 @@
+server:
+  port: ${AI_SERVICE_PORT:3005}
+
+spring:
+  application:
+    name: ai-service
+  datasource:
+    url: ${AI_JDBC_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5434}/ai_db}
+    username: ${POSTGRES_USER:restaurant_ai}
+    password: ${POSTGRES_PASSWORD:restaurant_ai_dev_password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:restaurant_ai}
+    password: ${RABBITMQ_PASSWORD:restaurant_ai_dev_password}
+    virtual-host: ${RABBITMQ_VHOST:/}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 3s
+
+ai:
+  provider: ${AI_PROVIDER:mock}
+  api-key: ${AI_API_KEY:}
+  model: ${AI_MODEL:}
+  request-timeout-ms: ${AI_REQUEST_TIMEOUT_MS:15000}
+  max-tokens: ${AI_MAX_TOKENS:1024}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}

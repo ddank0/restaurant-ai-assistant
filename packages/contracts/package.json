@@ -1,0 +1,14 @@
+{
+  "name": "@restaurant-ai/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "echo \"No unit tests yet in @restaurant-ai/contracts\"",
+    "clean": "rm -rf dist tsconfig.tsbuildinfo"
+  }
+}

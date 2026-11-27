@@ -1,0 +1,317 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: restaurant-ai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      POSTGRES_DB: postgres
+    ports:
+      - '${POSTGRES_PORT:-5434}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-restaurant_ai} -d postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - restaurant-ai-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: restaurant-ai-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+    ports:
+      - '${RABBITMQ_PORT:-5672}:5672'
+      - '${RABBITMQ_MGMT_PORT:-15672}:15672'
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - restaurant-ai-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: restaurant-ai-redis
+    restart: unless-stopped
+    command: ['redis-server', '/usr/local/etc/redis/redis.conf']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis_data:/data
+      - ./infrastructure/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - restaurant-ai-network
+
+  identity-service:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: identity-service
+    container_name: restaurant-ai-identity-service
+    environment:
+      IDENTITY_SERVICE_PORT: 3001
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-key-change-in-production-minimum-32-chars}
+      JWT_ISSUER: ${JWT_ISSUER:-restaurant-ai-identity}
+      JWT_ACCESS_EXPIRATION_SECONDS: ${JWT_ACCESS_EXPIRATION_SECONDS:-900}
+      JWT_REFRESH_EXPIRATION_SECONDS: ${JWT_REFRESH_EXPIRATION_SECONDS:-604800}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${IDENTITY_SERVICE_PORT:-3001}:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - restaurant-ai-network
+
+  catalog-service:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: catalog-service
+    container_name: restaurant-ai-catalog-service
+    environment:
+      CATALOG_SERVICE_PORT: 3002
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${CATALOG_SERVICE_PORT:-3002}:3002'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - restaurant-ai-network
+
+  order-service:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: order-service
+    container_name: restaurant-ai-order-service
+    environment:
+      ORDER_SERVICE_PORT: 3003
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${ORDER_SERVICE_PORT:-3003}:3003'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - restaurant-ai-network
+
+  conversation-service:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: conversation-service
+    container_name: restaurant-ai-conversation-service
+    environment:
+      CONVERSATION_SERVICE_PORT: 3004
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${CONVERSATION_SERVICE_PORT:-3004}:3004'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - restaurant-ai-network
+
+  ai-service:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: ai-service
+    container_name: restaurant-ai-ai-service
+    environment:
+      AI_SERVICE_PORT: 3005
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_REQUEST_TIMEOUT_MS: ${AI_REQUEST_TIMEOUT_MS:-15000}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-1024}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${AI_SERVICE_PORT:-3005}:3005'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - restaurant-ai-network
+
+  notification-service:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: notification-service
+    container_name: restaurant-ai-notification-service
+    environment:
+      NOTIFICATION_SERVICE_PORT: 3006
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-restaurant_ai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-restaurant_ai_dev_password}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-restaurant_ai}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${NOTIFICATION_SERVICE_PORT:-3006}:3006'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - restaurant-ai-network
+
+  api-gateway:
+    profiles: ['services']
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: api-gateway
+    container_name: restaurant-ai-api-gateway
+    environment:
+      API_GATEWAY_PORT: 3000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      IDENTITY_SERVICE_URL: http://identity-service:3001
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      ORDER_SERVICE_URL: http://order-service:3003
+      CONVERSATION_SERVICE_URL: http://conversation-service:3004
+      AI_SERVICE_URL: http://ai-service:3005
+      NOTIFICATION_SERVICE_URL: http://notification-service:3006
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - '${API_GATEWAY_PORT:-3000}:3000'
+    depends_on:
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      conversation-service:
+        condition: service_started
+      ai-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    networks:
+      - restaurant-ai-network
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
+
+networks:
+  restaurant-ai-network:
+    driver: bridge

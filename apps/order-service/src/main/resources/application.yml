@@ -1,0 +1,42 @@
+server:
+  port: ${ORDER_SERVICE_PORT:3003}
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: ${ORDER_JDBC_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5434}/order_db}
+    username: ${POSTGRES_USER:restaurant_ai}
+    password: ${POSTGRES_PASSWORD:restaurant_ai_dev_password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:restaurant_ai}
+    password: ${RABBITMQ_PASSWORD:restaurant_ai_dev_password}
+    virtual-host: ${RABBITMQ_VHOST:/}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 3s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}

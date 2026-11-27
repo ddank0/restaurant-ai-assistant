@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1
+
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
+ARG SERVICE_NAME
+WORKDIR /workspace
+
+COPY pom.xml ./
+COPY packages/common-contracts/pom.xml packages/common-contracts/pom.xml
+COPY packages/event-contracts/pom.xml packages/event-contracts/pom.xml
+COPY packages/observability/pom.xml packages/observability/pom.xml
+COPY apps/api-gateway/pom.xml apps/api-gateway/pom.xml
+COPY apps/identity-service/pom.xml apps/identity-service/pom.xml
+COPY apps/catalog-service/pom.xml apps/catalog-service/pom.xml
+COPY apps/order-service/pom.xml apps/order-service/pom.xml
+COPY apps/conversation-service/pom.xml apps/conversation-service/pom.xml
+COPY apps/ai-service/pom.xml apps/ai-service/pom.xml
+COPY apps/notification-service/pom.xml apps/notification-service/pom.xml
+
+COPY packages packages
+COPY apps/${SERVICE_NAME} apps/${SERVICE_NAME}
+
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -pl apps/${SERVICE_NAME} -am package -DskipTests
+
+FROM eclipse-temurin:21-jre-alpine AS runtime
+ARG SERVICE_NAME
+WORKDIR /app
+
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=builder /workspace/apps/${SERVICE_NAME}/target/${SERVICE_NAME}-*.jar app.jar
+RUN chown appuser:appgroup app.jar
+
+USER appuser
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
