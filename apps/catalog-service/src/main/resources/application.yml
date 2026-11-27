@@ -28,6 +28,14 @@ spring:
       port: ${REDIS_PORT:6379}
       timeout: 3s
 
+security:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-jwt-secret-key-change-in-production-minimum-32-chars}
+    issuer: ${JWT_ISSUER:restaurant-ai-identity}
+
+clients:
+  identity-service-url: ${IDENTITY_SERVICE_URL:http://localhost:3001}
+
 management:
   endpoints:
     web:
