@@ -33,14 +33,36 @@ public class OutboxService {
 
   public OutboxEventEntity enqueueOrderCreated(
       UUID restaurantId, UUID orderId, int orderNumber, BigDecimal total, String status) {
-    OrderCreatedV1Data data = new OrderCreatedV1Data(orderId, orderNumber, total, status);
+    return enqueueOrderCreated(restaurantId, orderId, orderNumber, total, status, null);
+  }
+
+  public OutboxEventEntity enqueueOrderCreated(
+      UUID restaurantId,
+      UUID orderId,
+      int orderNumber,
+      BigDecimal total,
+      String status,
+      UUID conversationId) {
+    OrderCreatedV1Data data =
+        new OrderCreatedV1Data(orderId, orderNumber, total, status, conversationId);
     return enqueue(restaurantId, EventTypes.ORDER_CREATED_V1, data);
   }
 
   public OutboxEventEntity enqueueOrderStatusChanged(
       UUID restaurantId, UUID orderId, String previousStatus, String newStatus) {
+    return enqueueOrderStatusChanged(restaurantId, orderId, previousStatus, newStatus, null, null);
+  }
+
+  public OutboxEventEntity enqueueOrderStatusChanged(
+      UUID restaurantId,
+      UUID orderId,
+      String previousStatus,
+      String newStatus,
+      UUID conversationId,
+      Integer orderNumber) {
     OrderStatusChangedV1Data data =
-        new OrderStatusChangedV1Data(orderId, previousStatus, newStatus);
+        new OrderStatusChangedV1Data(
+            orderId, previousStatus, newStatus, conversationId, orderNumber);
     return enqueue(restaurantId, EventTypes.ORDER_STATUS_CHANGED_V1, data);
   }
 

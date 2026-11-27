@@ -16,6 +16,10 @@ spring:
             uri: ${IDENTITY_SERVICE_URL:http://localhost:3001}
             predicates:
               - Path=/api/v1/users/**
+          - id: identity-public-restaurants
+            uri: ${IDENTITY_SERVICE_URL:http://localhost:3001}
+            predicates:
+              - Path=/api/v1/public/restaurants/**
           - id: catalog-public
             uri: ${CATALOG_SERVICE_URL:http://localhost:3002}
             predicates:
@@ -48,6 +52,14 @@ spring:
             uri: ${ORDER_SERVICE_URL:http://localhost:3003}
             predicates:
               - Path=/api/v1/orders/**
+          - id: conversation-conversations
+            uri: ${CONVERSATION_SERVICE_URL:http://localhost:3004}
+            predicates:
+              - Path=/api/v1/conversations/**
+          - id: conversation-customers
+            uri: ${CONVERSATION_SERVICE_URL:http://localhost:3004}
+            predicates:
+              - Path=/api/v1/customers/**
   data:
     redis:
       host: ${REDIS_HOST:localhost}

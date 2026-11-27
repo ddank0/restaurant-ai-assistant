@@ -92,4 +92,7 @@ public final class IdentityDtos {
       String email,
       RoleName role,
       Instant createdAt) {}
+
+  public record PublicRestaurantResponse(
+      UUID id, String name, String slug, RestaurantStatus status) {}
 }

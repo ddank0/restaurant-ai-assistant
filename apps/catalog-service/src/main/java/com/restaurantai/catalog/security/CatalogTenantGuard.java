@@ -17,13 +17,29 @@ public class CatalogTenantGuard {
   }
 
   public UUID requireMember(String tenantHeader, AuthenticatedCaller caller) {
+    if (caller == null) {
+      throw new CatalogException(
+          HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication required");
+    }
     UUID restaurantId = parseTenantId(tenantHeader);
-    identityTenantClient.resolveUserRole(restaurantId, caller.rawToken());
+    RoleName role = identityTenantClient.resolveUserRole(restaurantId, caller.rawToken());
+    if (role != RoleName.RESTAURANT_STAFF
+        && role != RoleName.RESTAURANT_ADMIN
+        && role != RoleName.PLATFORM_ADMIN) {
+      throw new CatalogException(
+          HttpStatus.FORBIDDEN,
+          "TENANT_ACCESS_DENIED",
+          "User does not have access to this restaurant");
+    }
     MDC.put("tenantId", restaurantId.toString());
     return restaurantId;
   }
 
   public UUID requireAdmin(String tenantHeader, AuthenticatedCaller caller) {
+    if (caller == null) {
+      throw new CatalogException(
+          HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication required");
+    }
     UUID restaurantId = parseTenantId(tenantHeader);
     RoleName role = identityTenantClient.resolveUserRole(restaurantId, caller.rawToken());
 

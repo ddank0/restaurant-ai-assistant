@@ -215,7 +215,8 @@ public class OrderCheckoutService {
         savedOrder.getId(),
         savedOrder.getOrderNumber(),
         savedOrder.getTotal(),
-        savedOrder.getStatus().name());
+        savedOrder.getStatus().name(),
+        savedOrder.getConversationId());
 
     return new CheckoutResult(toCheckoutResponse(savedOrder, savedOrder.getItems()), false);
   }

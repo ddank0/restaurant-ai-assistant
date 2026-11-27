@@ -16,6 +16,7 @@ import com.restaurantai.identity.domain.UserEntity;
 import com.restaurantai.identity.domain.UserStatus;
 import com.restaurantai.identity.dto.IdentityDtos.AddMemberRequest;
 import com.restaurantai.identity.dto.IdentityDtos.CreateRestaurantRequest;
+import com.restaurantai.identity.dto.IdentityDtos.PublicRestaurantResponse;
 import com.restaurantai.identity.dto.IdentityDtos.RestaurantResponse;
 import com.restaurantai.identity.dto.IdentityDtos.UpdateRestaurantRequest;
 import com.restaurantai.identity.exception.IdentityException;
@@ -172,6 +173,63 @@ class RestaurantServiceTest {
               IdentityException ie = (IdentityException) ex;
               assertThat(ie.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
               assertThat(ie.getCode()).isEqualTo("INSUFFICIENT_ROLE");
+            });
+  }
+
+  @Test
+  void shouldResolvePublicRestaurantBySlugWhenActive() {
+    UUID restaurantId = UUID.randomUUID();
+    RestaurantEntity activeRestaurant =
+        new RestaurantEntity(
+            restaurantId,
+            "Burger Lab",
+            "burger-lab",
+            "11999999999",
+            null,
+            RestaurantStatus.ACTIVE);
+
+    when(restaurantRepository.findBySlugIgnoreCase("burger-lab"))
+        .thenReturn(Optional.of(activeRestaurant));
+
+    PublicRestaurantResponse response = restaurantService.getPublicRestaurantBySlug("burger-lab");
+
+    assertThat(response.id()).isEqualTo(restaurantId);
+    assertThat(response.name()).isEqualTo("Burger Lab");
+    assertThat(response.slug()).isEqualTo("burger-lab");
+    assertThat(response.status()).isEqualTo(RestaurantStatus.ACTIVE);
+  }
+
+  @Test
+  void shouldReturnNotFoundWhenPublicRestaurantIsInactiveOrMissing() {
+    RestaurantEntity inactive =
+        new RestaurantEntity(
+            UUID.randomUUID(),
+            "Burger Inativo",
+            "burger-inativo",
+            null,
+            null,
+            RestaurantStatus.INACTIVE);
+
+    when(restaurantRepository.findBySlugIgnoreCase("burger-inativo"))
+        .thenReturn(Optional.of(inactive));
+    when(restaurantRepository.findBySlugIgnoreCase("inexistente")).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> restaurantService.getPublicRestaurantBySlug("burger-inativo"))
+        .isInstanceOf(IdentityException.class)
+        .satisfies(
+            ex -> {
+              IdentityException ie = (IdentityException) ex;
+              assertThat(ie.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+              assertThat(ie.getCode()).isEqualTo("RESTAURANT_NOT_FOUND");
+            });
+
+    assertThatThrownBy(() -> restaurantService.getPublicRestaurantBySlug("inexistente"))
+        .isInstanceOf(IdentityException.class)
+        .satisfies(
+            ex -> {
+              IdentityException ie = (IdentityException) ex;
+              assertThat(ie.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+              assertThat(ie.getCode()).isEqualTo("RESTAURANT_NOT_FOUND");
             });
   }
 }

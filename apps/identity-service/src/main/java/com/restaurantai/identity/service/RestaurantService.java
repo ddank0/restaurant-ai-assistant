@@ -9,6 +9,7 @@ import com.restaurantai.identity.domain.UserEntity;
 import com.restaurantai.identity.dto.IdentityDtos.AddMemberRequest;
 import com.restaurantai.identity.dto.IdentityDtos.CreateRestaurantRequest;
 import com.restaurantai.identity.dto.IdentityDtos.MemberResponse;
+import com.restaurantai.identity.dto.IdentityDtos.PublicRestaurantResponse;
 import com.restaurantai.identity.dto.IdentityDtos.RestaurantResponse;
 import com.restaurantai.identity.dto.IdentityDtos.UpdateRestaurantRequest;
 import com.restaurantai.identity.exception.IdentityException;
@@ -112,6 +113,26 @@ public class RestaurantService {
     MembershipEntity membership =
         tenantAuthorizationService.requireMembership(restaurantId, userId);
     return toRestaurantResponse(membership.getRestaurant(), membership.getRole().getName());
+  }
+
+  @Transactional(readOnly = true)
+  public PublicRestaurantResponse getPublicRestaurantBySlug(String slug) {
+    if (slug == null || slug.isBlank()) {
+      throw new IdentityException(
+          HttpStatus.NOT_FOUND, "RESTAURANT_NOT_FOUND", "Restaurant not found");
+    }
+
+    RestaurantEntity restaurant =
+        restaurantRepository
+            .findBySlugIgnoreCase(slug.trim())
+            .filter(r -> r.getStatus() == RestaurantStatus.ACTIVE)
+            .orElseThrow(
+                () ->
+                    new IdentityException(
+                        HttpStatus.NOT_FOUND, "RESTAURANT_NOT_FOUND", "Restaurant not found"));
+
+    return new PublicRestaurantResponse(
+        restaurant.getId(), restaurant.getName(), restaurant.getSlug(), restaurant.getStatus());
   }
 
   @Transactional

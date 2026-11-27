@@ -51,7 +51,7 @@ public class IdentityTenantClient {
       }
 
       return response.role();
-    } catch (HttpClientErrorException.Forbidden ex) {
+    } catch (HttpClientErrorException.Forbidden | HttpClientErrorException.NotFound ex) {
       throw new CatalogException(
           HttpStatus.FORBIDDEN,
           "TENANT_ACCESS_DENIED",

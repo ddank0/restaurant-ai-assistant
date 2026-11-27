@@ -127,7 +127,12 @@ public class OrderService {
             UUID.randomUUID(), saved, previousStatus, targetStatus, changedBy));
 
     outboxService.enqueueOrderStatusChanged(
-        restaurantId, saved.getId(), previousStatus.name(), targetStatus.name());
+        restaurantId,
+        saved.getId(),
+        previousStatus.name(),
+        targetStatus.name(),
+        saved.getConversationId(),
+        saved.getOrderNumber());
 
     return loadAndMapOrderResponse(saved);
   }
