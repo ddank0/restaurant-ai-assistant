@@ -64,6 +64,14 @@ spring:
             uri: ${AI_SERVICE_URL:http://localhost:3005}
             predicates:
               - Path=/api/v1/ai/**
+          - id: notification-notifications
+            uri: ${NOTIFICATION_SERVICE_URL:http://localhost:3006}
+            predicates:
+              - Path=/api/v1/notifications/**
+          - id: notification-templates
+            uri: ${NOTIFICATION_SERVICE_URL:http://localhost:3006}
+            predicates:
+              - Path=/api/v1/notification-templates/**
   data:
     redis:
       host: ${REDIS_HOST:localhost}
