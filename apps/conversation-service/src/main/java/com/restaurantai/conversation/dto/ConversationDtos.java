@@ -127,4 +127,12 @@ public final class ConversationDtos {
       UUID assignedUserId,
       MessageResponse message,
       Instant occurredAt) {}
+
+  public record InternalConversationContextResponse(
+      UUID conversationId,
+      UUID restaurantId,
+      UUID customerId,
+      ConversationStatus status,
+      List<CustomerAddressResponse> customerAddresses,
+      List<MessageResponse> recentMessages) {}
 }

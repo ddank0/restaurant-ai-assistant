@@ -193,6 +193,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-key-change-in-production-minimum-32-chars}
       JWT_ISSUER: ${JWT_ISSUER:-restaurant-ai-identity}
       IDENTITY_SERVICE_URL: http://identity-service:3001
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-dev-internal-service-key-change-in-prod}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:
@@ -227,9 +228,17 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-restaurant_ai_dev_password}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-key-change-in-production-minimum-32-chars}
+      JWT_ISSUER: ${JWT_ISSUER:-restaurant-ai-identity}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-dev-internal-service-key-change-in-prod}
+      IDENTITY_SERVICE_URL: http://identity-service:3001
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      ORDER_SERVICE_URL: http://order-service:3003
+      CONVERSATION_SERVICE_URL: http://conversation-service:3004
       AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com}
       AI_API_KEY: ${AI_API_KEY:-}
-      AI_MODEL: ${AI_MODEL:-}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
       AI_REQUEST_TIMEOUT_MS: ${AI_REQUEST_TIMEOUT_MS:-15000}
       AI_MAX_TOKENS: ${AI_MAX_TOKENS:-1024}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

@@ -50,6 +50,9 @@ public class ConversationSecurityConfig {
             auth ->
                 auth.requestMatchers("/health", "/health/ready", "/actuator/health", "/ws/**")
                     .permitAll()
+                    // Rotas internas validam X-Internal-Service-Key em tempo constante no guard interno
+                    .requestMatchers("/internal/v1/**")
+                    .permitAll()
                     // Rotas hibridas de conversas validam X-Conversation-Token ou JWT + X-Tenant-Id no ConversationAccessGuard
                     .requestMatchers("/api/v1/conversations/**")
                     .permitAll()

@@ -22,6 +22,7 @@ import com.restaurantai.conversation.dto.ConversationDtos.CreateCustomerInput;
 import com.restaurantai.conversation.dto.ConversationDtos.CustomerAddressResponse;
 import com.restaurantai.conversation.dto.ConversationDtos.CustomerSummaryResponse;
 import com.restaurantai.conversation.dto.ConversationDtos.HandoffRequest;
+import com.restaurantai.conversation.dto.ConversationDtos.InternalConversationContextResponse;
 import com.restaurantai.conversation.dto.ConversationDtos.MessageResponse;
 import com.restaurantai.conversation.dto.ConversationDtos.SendMessageAckResponse;
 import com.restaurantai.conversation.dto.ConversationDtos.SendMessageRequest;
@@ -471,6 +472,35 @@ public class ConversationService {
     return customerAddressRepository.findByCustomerId(conversation.getCustomer().getId()).stream()
         .map(ConversationService::toCustomerAddressResponse)
         .toList();
+  }
+
+  @Transactional(readOnly = true)
+  public InternalConversationContextResponse getInternalConversationContext(
+      UUID restaurantId, UUID conversationId) {
+    MDC.put("tenantId", restaurantId.toString());
+    ConversationEntity conversation = findTenantConversationOrThrow(conversationId, restaurantId);
+    UUID customerId = conversation.getCustomer().getId();
+
+    List<CustomerAddressResponse> addresses =
+        customerAddressRepository.findByCustomerId(customerId).stream()
+            .map(ConversationService::toCustomerAddressResponse)
+            .toList();
+
+    List<MessageEntity> latestDesc =
+        messageRepository.findTop20ByConversationIdOrderByCreatedAtDesc(conversationId);
+    java.util.ArrayList<MessageEntity> chronological = new java.util.ArrayList<>(latestDesc);
+    java.util.Collections.reverse(chronological);
+
+    List<MessageResponse> recentMessages =
+        chronological.stream().map(this::toMessageResponse).toList();
+
+    return new InternalConversationContextResponse(
+        conversation.getId(),
+        conversation.getRestaurantId(),
+        customerId,
+        conversation.getStatus(),
+        addresses,
+        recentMessages);
   }
 
   private void endActiveAssignments(UUID conversationId) {

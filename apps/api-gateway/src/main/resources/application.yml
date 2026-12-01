@@ -60,6 +60,10 @@ spring:
             uri: ${CONVERSATION_SERVICE_URL:http://localhost:3004}
             predicates:
               - Path=/api/v1/customers/**
+          - id: ai-service
+            uri: ${AI_SERVICE_URL:http://localhost:3005}
+            predicates:
+              - Path=/api/v1/ai/**
   data:
     redis:
       host: ${REDIS_HOST:localhost}
