@@ -18,7 +18,7 @@ const ALL_ORDER_STATUSES: OrderStatus[] = [
 ];
 
 const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING_CONFIRMATION: ['PLACED', 'ACCEPTED', 'CANCELLED'],
+  PENDING_CONFIRMATION: ['PLACED', 'CANCELLED'],
   PLACED: ['ACCEPTED', 'CANCELLED'],
   ACCEPTED: ['PREPARING', 'CANCELLED'],
   PREPARING: ['READY', 'CANCELLED'],
@@ -53,17 +53,18 @@ export function OrdersTab({ tenantId }: OrdersTabProps) {
     try {
       const data = await listOrders(tenantId, statusFilter === 'ALL' ? undefined : statusFilter);
       setOrders(data);
-      if (data.length > 0 && (!selectedOrderId || !data.some((o) => o.id === selectedOrderId))) {
-        setSelectedOrderId(data[0].id);
-      } else if (data.length === 0) {
-        setSelectedOrderId(null);
-      }
+      setSelectedOrderId((prev) => {
+        if (data.length === 0) {
+          return null;
+        }
+        return prev && data.some((o) => o.id === prev) ? prev : data[0].id;
+      });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao carregar pedidos.');
     } finally {
       setLoading(false);
     }
-  }, [tenantId, statusFilter, selectedOrderId]);
+  }, [tenantId, statusFilter]);
 
   useEffect(() => {
     void loadOrders();

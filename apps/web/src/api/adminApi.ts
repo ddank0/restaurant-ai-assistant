@@ -17,6 +17,7 @@ import {
   type Order,
   type OrderStatus,
   type Product,
+  type ProductOption,
   type Restaurant,
   type SendMessageAck,
 } from '@restaurant-ai/contracts';
@@ -350,8 +351,8 @@ export function addProductOption(
     maxSelections: number;
     items: Array<{ name: string; priceDelta: number; available?: boolean }>;
   },
-): Promise<Product> {
-  return authRequest<Product>(`/products/${encodeURIComponent(productId)}/options`, {
+): Promise<ProductOption> {
+  return authRequest<ProductOption>(`/products/${encodeURIComponent(productId)}/options`, {
     method: 'POST',
     tenantId,
     body: payload,

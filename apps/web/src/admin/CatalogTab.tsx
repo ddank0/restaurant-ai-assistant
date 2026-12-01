@@ -56,18 +56,18 @@ export function CatalogTab({ tenantId }: CatalogTabProps) {
       setCategories(catList);
       setProducts(prodList);
       setZones(zoneList);
-      if (catList.length > 0 && !prodCategoryId) {
-        setProdCategoryId(catList[0].id);
-      }
-      if (prodList.length > 0 && !optionProductId) {
-        setOptionProductId(prodList[0].id);
-      }
+      setProdCategoryId((prev) =>
+        prev && catList.some((c) => c.id === prev) ? prev : (catList[0]?.id ?? ''),
+      );
+      setOptionProductId((prev) =>
+        prev && prodList.some((p) => p.id === prev) ? prev : (prodList[0]?.id ?? ''),
+      );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao carregar cardapio.');
     } finally {
       setLoading(false);
     }
-  }, [tenantId, prodCategoryId, optionProductId]);
+  }, [tenantId]);
 
   useEffect(() => {
     void loadCatalog();

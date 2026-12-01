@@ -305,7 +305,7 @@ export type DeliveryType = 'DELIVERY' | 'PICKUP';
 
 export type PaymentMethod = 'CASH' | 'CARD_ON_DELIVERY' | 'PIX';
 
-export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'CANCELLED';
 
 export interface OrderItemOption {
   id: string;

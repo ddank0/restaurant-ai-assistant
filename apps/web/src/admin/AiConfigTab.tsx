@@ -133,7 +133,6 @@ export function AiConfigTab({ tenantId }: AiConfigTabProps) {
                 >
                   <option value="mock">mock (local)</option>
                   <option value="openai">openai</option>
-                  <option value="anthropic">anthropic</option>
                 </select>
               </div>
 

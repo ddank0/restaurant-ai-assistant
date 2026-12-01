@@ -375,7 +375,9 @@ public class AiOrchestrationService {
         String sender = msg.sender() != null ? msg.sender().toUpperCase() : "";
         if ("CUSTOMER".equals(sender)) {
           messages.add(AiChatMessage.user(msg.content().trim()));
-        } else if ("AI".equals(sender) || "HUMAN_AGENT".equals(sender)) {
+        } else if ("AI".equals(sender)
+            || "STAFF".equals(sender)
+            || "HUMAN_AGENT".equals(sender)) {
           messages.add(AiChatMessage.assistant(msg.content().trim()));
         }
       }

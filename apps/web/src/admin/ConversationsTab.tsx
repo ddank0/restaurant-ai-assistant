@@ -39,18 +39,19 @@ export function ConversationsTab({ tenantId }: ConversationsTabProps) {
         statusFilter === 'ALL' ? undefined : statusFilter,
       );
       setConversations(list);
-      if (list.length > 0 && (!selectedId || !list.some((c) => c.id === selectedId))) {
-        setSelectedId(list[0].id);
-      } else if (list.length === 0) {
-        setSelectedId(null);
-        setMessages([]);
-      }
+      setSelectedId((prev) => {
+        if (list.length === 0) {
+          setMessages([]);
+          return null;
+        }
+        return prev && list.some((c) => c.id === prev) ? prev : list[0].id;
+      });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Falha ao carregar conversas.');
     } finally {
       setLoading(false);
     }
-  }, [tenantId, statusFilter, selectedId]);
+  }, [tenantId, statusFilter]);
 
   const loadMessages = useCallback(async () => {
     if (!selectedId) return;

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.restaurantai.ai.client.ConversationContextClient;
+import com.restaurantai.ai.client.ConversationContextClient.ConversationMessageDto;
 import com.restaurantai.ai.client.ConversationContextClient.InternalConversationContext;
 import com.restaurantai.ai.domain.AiConfigurationEntity;
 import com.restaurantai.ai.domain.AiUsageEntity;
@@ -20,6 +21,7 @@ import com.restaurantai.ai.guardrail.AiResponseEvaluator;
 import com.restaurantai.ai.guardrail.PromptInjectionGuard;
 import com.restaurantai.ai.provider.AIProvider;
 import com.restaurantai.ai.provider.AiProviderException;
+import com.restaurantai.ai.provider.AiProviderModels.AiMessageRole;
 import com.restaurantai.ai.provider.AiProviderModels.AiProviderRequest;
 import com.restaurantai.ai.provider.AiProviderModels.AiProviderResponse;
 import com.restaurantai.ai.provider.AiProviderModels.AiToolCall;
@@ -33,6 +35,7 @@ import com.restaurantai.ai.tool.ToolExecutionContext;
 import com.restaurantai.ai.tool.ToolExecutionOutcome;
 import com.restaurantai.contracts.ConversationStatus;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -277,5 +280,57 @@ class AiOrchestrationServiceTest {
     verify(mockProvider, never()).generate(any());
     verify(toolExecutionRepository, never()).save(any());
     verify(aiUsageRepository).save(any(AiUsageEntity.class));
+  }
+
+  @Test
+  void shouldPreserveStaffMessagesAsAssistantInConversationHistory() {
+    when(aiUsageRepository.sumTokensSince(eq(restaurantId), any())).thenReturn(0L);
+    when(contextClient.getConversationContext(restaurantId, conversationId))
+        .thenReturn(
+            Optional.of(
+                new InternalConversationContext(
+                    conversationId,
+                    restaurantId,
+                    customerId,
+                    ConversationStatus.AI_ACTIVE,
+                    List.of(),
+                    List.of(
+                        new ConversationMessageDto(
+                            UUID.randomUUID(),
+                            conversationId,
+                            "CUSTOMER",
+                            "Tem pizza sem cebola?",
+                            null,
+                            Instant.now()),
+                        new ConversationMessageDto(
+                            UUID.randomUUID(),
+                            conversationId,
+                            "STAFF",
+                            "Sim, fazemos sem cebola sob pedido.",
+                            null,
+                            Instant.now())))));
+
+    when(mockProvider.generate(any(AiProviderRequest.class)))
+        .thenReturn(
+            new AiProviderResponse(
+                "Posso preparar sua pizza sem cebola!", List.of(), 50, 15, "stop"));
+
+    AiRespondResponse response =
+        orchestrationService
+            .processIncomingMessage(
+                restaurantId, conversationId, customerId, "Otimo, quero uma entao")
+            .orElseThrow();
+
+    assertThat(response.replyContent()).contains("sem cebola");
+
+    ArgumentCaptor<AiProviderRequest> requestCaptor =
+        ArgumentCaptor.forClass(AiProviderRequest.class);
+    verify(mockProvider).generate(requestCaptor.capture());
+    assertThat(requestCaptor.getValue().messages())
+        .anySatisfy(
+            msg -> {
+              assertThat(msg.role()).isEqualTo(AiMessageRole.ASSISTANT);
+              assertThat(msg.content()).isEqualTo("Sim, fazemos sem cebola sob pedido.");
+            });
   }
 }
