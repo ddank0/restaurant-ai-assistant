@@ -26,7 +26,8 @@
     "infra:logs": "docker compose -f docker-compose.yml logs -f",
     "services:up": "docker compose -f docker-compose.yml --profile services up -d --build",
     "services:down": "docker compose -f docker-compose.yml --profile services down",
-    "backend:verify": "docker run --rm -v \"$PWD\":/workspace -v restaurant-ai-m2:/root/.m2 -w /workspace maven:3.9.9-eclipse-temurin-21-alpine mvn -B verify"
+    "backend:verify": "docker run --rm -v \"$PWD\":/workspace -v restaurant-ai-m2:/root/.m2 -w /workspace maven:3.9.9-eclipse-temurin-21-alpine mvn -B verify",
+    "test:e2e": "node scripts/e2e-mvp-suite.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

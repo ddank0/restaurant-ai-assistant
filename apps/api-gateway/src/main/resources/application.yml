@@ -86,6 +86,10 @@ gateway:
   conversation-service-url: ${CONVERSATION_SERVICE_URL:http://localhost:3004}
   ai-service-url: ${AI_SERVICE_URL:http://localhost:3005}
   notification-service-url: ${NOTIFICATION_SERVICE_URL:http://localhost:3006}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    requests-per-minute: ${RATE_LIMIT_RPM:120}
+    auth-requests-per-minute: ${RATE_LIMIT_AUTH_RPM:30}
 
 springdoc:
   api-docs:
